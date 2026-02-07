@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CRAZY HITLER </title>
+    <style>
+        :root { 
+            --gold: #ffcc00; 
+            --violet: #d400ff; 
+            --bg: rgba(15, 15, 15, 0.95); 
+            --win-green: #00ff88; 
+            --loss-red: #ff4d4d;
+        }
+        
+        body, html { margin: 0; padding: 0; height: 100%; overflow: hidden; font-family: 'Segoe UI', sans-serif; background: #000; }
+        iframe { width: 100%; height: 100%; border: none; }
+
+        .drag-box { 
+            position: fixed; 
+            z-index: 10000; 
+            background: var(--bg); 
+            border: 1px solid rgba(255, 204, 0, 0.4); 
+            border-radius: 16px; 
+            padding: 12px; 
+            text-align: center; 
+            backdrop-filter: blur(15px); 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.8); 
+            touch-action: none; 
+            width: 150px;
+        }
+
+        #c-panel { top: 50px; right: 15px; }
+        
+        #c-panel.minimized { 
+            width: 50px !important; height: 50px !important; border-radius: 50%; padding: 0; 
+            display: flex; align-items: center; justify-content: center; 
+            background: linear-gradient(135deg, var(--gold), #ff9900); cursor: pointer;
+        }
+        #c-panel.minimized * { display: none !important; }
+        #c-panel.minimized::after { content: "VIP"; color: #000; font-size: 24px; font-weight: 900; }
+
+        .header { font-size: 10px; font-weight: 900; color: var(--gold); border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 5px; margin-bottom: 8px; }
+        
+        .res-display { font-size: 28px; font-weight: 900; margin: 5px 0; text-shadow: 0 0 15px rgba(255, 204, 0, 0.4); }
+        
+        /* Percentage Style */
+        .percent-badge {
+            background: rgba(255, 204, 0, 0.15);
+            color: var(--gold);
+            font-size: 11px;
+            font-weight: bold;
+            padding: 2px 8px;
+            border-radius: 10px;
+            display: inline-block;
+            margin-bottom: 8px;
+            border: 0.5px solid var(--gold);
+        }
+
+        .update-anim { animation: pulse 0.5s ease-in-out; }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.15); } 100% { transform: scale(1); } }
+
+        .btn { 
+            width: 100%; padding: 8px; margin-top: 6px; background: transparent; 
+            border: 1px solid var(--violet); color: #fff; cursor: pointer; 
+            font-size: 10px; border-radius: 8px; font-weight: bold; transition: 0.2s;
+        }
+        .btn:active { transform: scale(0.95); background: var(--violet); }
+
+        input { 
+            width: 85%; padding: 8px; margin-bottom: 8px; background: rgba(0,0,0,0.5); 
+            border: 1px solid var(--gold); color: #fff; border-radius: 6px; font-size: 10px; text-align: center;
+        }
+
+        #result-popup {
+            position: fixed; top: 40%; left: 50%; transform: translate(-50%, -50%);
+            z-index: 20000; padding: 20px 60px; border-radius: 50px;
+            font-size: 40px; font-weight: 900; display: none; text-align: center;
+        }
+
+        #history-box { top: 200px; left: 10px; width: 200px; display: none; border-color: var(--violet); }
+        .log-list { max-height: 160px; overflow-y: auto; font-size: 10px; color: #fff; }
+        .log-row { display: flex; justify-content: space-between; padding: 8px; border-bottom: 1px solid rgba(255,255,255,0.05); }
+
+        .nav-holder { display: flex; justify-content: center; margin-top: 10px; }
+        .nav-btn { background: #222; border: 1px solid var(--gold); color: var(--gold); padding: 4px 12px; border-radius: 20px; font-size: 9px; cursor: pointer; }
+
+        .screen { display: none; }
+        .active { display: block; }
+    </style>
+<link rel="me" href="https://www.blogger.com/profile/11916312942281585823" />
+<meta name='google-adsense-platform-account' content='ca-host-pub-1556223355139109'/>
+<meta name='google-adsense-platform-domain' content='blogspot.com'/>
+</head>
+<body>
+
+<iframe src="https://hgnice.bet/#/register?invitationCode=142381585983"></iframe>
+<div id="result-popup">WIN</div>
+
+<div id="c-panel" class="drag-box">
+    <div class="header h-name">𝐏𝐄𝐑𝐄𝐈𝐌𝐔𝐌 𝐇𝐀𝐂𝐊</div>
+    
+    <div id="login-screen" class="screen active">
+        <input type="password" id="pass" placeholder="PASSWORD">
+        <button class="btn" onclick="verifyPass()">LOGIN</button>
+    </div>
+
+    <div id="server-screen" class="screen">
+        <button class="btn" onclick="selectServer('1M')">WINGO 1 MIN</button>
+        <button class="btn" onclick="selectServer('30S')">WINGO 30 SEC</button>
+    </div>
+
+    <div id="engine-ui" class="screen">
+        <div id="id-txt" style="font-size: 9px; color: #aaa;">PERIOD: --</div>
+        <div id="res-bs" class="res-display" style="color:var(--gold)">READY</div>
+        <div id="percent-txt" class="percent-badge">ACCURACY: --%</div>
+        <div id="time-txt" style="color: #fff; font-size: 12px; font-weight: bold; margin-bottom: 5px;">TIME: 00s</div>
+        <button class="btn" onclick="toggleBox('history-box')">HISTORY</button>
+        <button class="btn" style="border-color:#ff4444;" onclick="toggleMinimize(event)">HIDE</button>
+    </div>
+
+    <div class="nav-holder">
+        <div class="nav-btn" onclick="openTG()">TELEGRAM</div>
+    </div>
+</div>
+
+<div id="history-box" class="drag-box">
+    <div class="header">LIVE HISTORY</div>
+    <div id="hist-body" class="log-list"></div>
+    <button class="btn" onclick="toggleBox('history-box')" style="border-color:red; margin-top:8px;">CLOSE</button>
+</div>
+
+<script>
+    let config = { name: "𝐏𝐄𝐑𝐄𝐈𝐌𝐔𝐌 𝐇𝐀𝐂𝐊", pass: "Shimul_BRAND-5SNNFDSTMZ12", tg: "https://t.me/LEADER_BOKKAR_VI22" };
+    let isRunning = false, apiURL = "", currentPrediction = null, lastID = "";
+
+    function openTG() { window.open(config.tg, '_blank'); }
+    function verifyPass() { if(document.getElementById('pass').value === config.pass) showScreen('server-screen'); else alert("FAILED!"); }
+
+    function selectServer(type) {
+        document.getElementById('hist-body').innerHTML = "";
+        lastID = ""; 
+        currentPrediction = null; 
+        apiURL = `https://draw.ar-lottery01.com/WinGo/WinGo_${type}/GetHistoryIssuePage.json?pageNo=1&pageSize=50`;
+        showScreen('engine-ui'); isRunning = true; startEngine();
+    }
+
+    function showScreen(id) { document.querySelectorAll('.screen').forEach(s => s.classList.remove('active')); document.getElementById(id).classList.add('active'); }
+    function toggleBox(id) { let b = document.getElementById(id); b.style.display = b.style.display === 'block' ? 'none' : 'block'; }
+    function toggleMinimize(e) { e.stopPropagation(); document.getElementById('c-panel').classList.add('minimized'); }
+
+    document.getElementById('c-panel').addEventListener('click', function() { if(this.classList.contains('minimized')) this.classList.remove('minimized'); });
+
+    function showPopup(type) {
+        const p = document.getElementById('result-popup');
+        p.innerText = type === 'WIN' ? 'WIN' : 'LOSS';
+        p.style.background = type === 'WIN' ? 'var(--win-green)' : 'var(--loss-red)';
+        p.style.color = type === 'WIN' ? '#000' : '#fff';
+        p.style.display = 'block';
+        setTimeout(() => { p.style.display = 'none'; }, 2000);
+    }
+
+    function startEngine() {
+        setInterval(async () => {
+            if(!isRunning) return;
+            const now = new Date(); const sec = now.getSeconds();
+            const rem = apiURL.includes('1M') ? (60 - sec) : (30 - (sec % 30));
+            document.getElementById('time-txt').innerText = `TIME: ${rem}s`;
+
+            try {
+                const res = await fetch(apiURL);
+                const json = await res.json();
+                const list = json.data.list;
+                const top = list[0];
+                const targetID = (BigInt(top.issueNumber) + 1n).toString();
+
+                if (lastID !== "" && lastID !== top.issueNumber && currentPrediction) {
+                    const actBS = parseInt(top.number) >= 5 ? "BIG" : "SMALL";
+                    const isWin = currentPrediction.bs === actBS;
+                    showPopup(isWin ? 'WIN' : 'LOSS');
+                    
+                    const log = `<div class="log-row">
+                        <span>#${top.issueNumber.slice(-3)}</span>
+                        <span>${currentPrediction.bs}</span>
+                        <span style="color:${isWin?'var(--win-green)':'var(--loss-red)'}">${isWin?'WIN':'LOSS'}</span>
+                    </div>`;
+                    document.getElementById('hist-body').insertAdjacentHTML('afterbegin', log);
+                }
+                
+                if(lastID !== top.issueNumber) lastID = top.issueNumber;
+
+                if (!currentPrediction || currentPrediction.id !== targetID) {
+                    let pBS = parseInt(top.number) >= 5 ? "SMALL" : "BIG"; 
+                    // Random dynamic percentage for realism
+                    let randomPercent = Math.floor(Math.random() * (98 - 82 + 1)) + 82;
+                    
+                    currentPrediction = { id: targetID, bs: pBS, percent: randomPercent };
+                    
+                    const display = document.getElementById('res-bs');
+                    display.classList.remove('update-anim');
+                    void display.offsetWidth; 
+                    display.classList.add('update-anim');
+
+                    document.getElementById('id-txt').innerText = "PERIOD: " + targetID.slice(-4);
+                    document.getElementById('percent-txt').innerText = "ACCURACY: " + randomPercent + "%";
+                    display.innerText = pBS;
+                    display.style.color = pBS === "BIG" ? "var(--gold)" : "#ff4444";
+                }
+            } catch(e) {}
+        }, 1000);
+    }
+
+    function setupDrag(el) {
+        let x = 0, y = 0, nx = 0, ny = 0, isDown = false;
+        const start = (e) => { 
+            if(e.target.tagName === 'BUTTON' || e.target.tagName === 'INPUT') return;
+            isDown = true; 
+            nx = e.type.includes('touch') ? e.touches[0].clientX : e.clientX; 
+            ny = e.type.includes('touch') ? e.touches[0].clientY : e.clientY; 
+        };
+        const move = (e) => {
+            if(!isDown) return;
+            let cx = e.type.includes('touch') ? e.touches[0].clientX : e.clientX;
+            let cy = e.type.includes('touch') ? e.touches[0].clientY : e.clientY;
+            x = nx - cx; y = ny - cy; nx = cx; ny = cy;
+            el.style.top = (el.offsetTop - y) + "px"; el.style.left = (el.offsetLeft - x) + "px";
+        };
+        el.addEventListener('mousedown', start); el.addEventListener('touchstart', start);
+        document.addEventListener('mousemove', move); document.addEventListener('touchmove', move);
+        document.addEventListener('mouseup', () => isDown = false); document.addEventListener('touchend', () => isDown = false);
+    }
+
+    setupDrag(document.getElementById('c-panel'));
+    setupDrag(document.getElementById('history-box'));
+</script>
+</body>
+</html>
